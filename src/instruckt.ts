@@ -43,6 +43,13 @@ export class Instruckt {
   private initialLoadDone = false
   private hasBackend = false
   private boundKeydown: (e: KeyboardEvent) => void
+  private boundVisibilityChange = (): void => {
+    if (document.visibilityState === 'visible') {
+      this.updatePolling()
+    } else {
+      this.clearPollTimer()
+    }
+  }
   private boundReposition = (): void => {
     this.markers?.reposition(this.annotations)
   }
@@ -92,6 +99,7 @@ export class Instruckt {
     this.markers = new AnnotationMarkers((annotation) => this.onMarkerClick(annotation))
 
     document.addEventListener('keydown', this.boundKeydown)
+    document.addEventListener('visibilitychange', this.boundVisibilityChange)
     window.addEventListener('scroll', this.boundReposition, { passive: true })
     window.addEventListener('resize', this.boundReposition, { passive: true })
 
@@ -281,9 +289,22 @@ export class Instruckt {
     if (!this.initialLoadDone) return
 
     const hasActive = this.totalActiveCount() > 0
-    if (hasActive && !this.pollTimer) {
-      this.pollTimer = setInterval(() => this.pollForChanges(), 3000)
-    } else if (!hasActive && this.pollTimer) {
+    if (!hasActive || document.visibilityState !== 'visible') {
+      this.clearPollTimer()
+      return
+    }
+
+    if (!this.pollTimer) {
+      this.pollTimer = setInterval(() => {
+        if (document.visibilityState === 'visible') {
+          this.pollForChanges()
+        }
+      }, 3000)
+    }
+  }
+
+  private clearPollTimer(): void {
+    if (this.pollTimer) {
       clearInterval(this.pollTimer)
       this.pollTimer = null
     }
@@ -296,7 +317,11 @@ export class Instruckt {
       let changed = false
       for (const r of remote) {
         const local = this.annotations.find(a => a.id === r.id)
-        if (local && local.status !== r.status) {
+        if (local && (
+          local.status !== r.status ||
+          local.resolvedAt !== r.resolvedAt ||
+          local.resolvedBy !== r.resolvedBy
+        )) {
           local.status = r.status
           local.resolvedAt = r.resolvedAt
           local.resolvedBy = r.resolvedBy
@@ -305,10 +330,8 @@ export class Instruckt {
       }
       if (changed) {
         this.saveToStorage()
+        this.syncMarkers()
       }
-      // Always re-evaluate polling — even if no status changed, the active
-      // count may have dropped to zero (e.g. after loadAnnotations merged).
-      this.syncMarkers()
     } catch { /* no backend or network error — skip */ }
   }
 

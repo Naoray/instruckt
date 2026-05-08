@@ -38,6 +38,7 @@ export class Toolbar {
   private annotateActive = false
   private freezeActive = false
   private minimized = false
+  private annotationCount = 0
   private totalCount = 0
   private dragging = false
   private dragOffset = { x: 0, y: 0 }
@@ -294,6 +295,9 @@ export class Toolbar {
   }
 
   setAnnotationCount(count: number): void {
+    if (count === this.annotationCount) return
+
+    this.annotationCount = count
     let badge = this.annotateBtn.querySelector('.badge')
     if (count > 0) {
       if (!badge) {
@@ -308,6 +312,8 @@ export class Toolbar {
   }
 
   setTotalCount(count: number): void {
+    if (count === this.totalCount) return
+
     this.totalCount = count
     this.updateFabBadge()
   }
