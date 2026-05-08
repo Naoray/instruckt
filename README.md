@@ -371,7 +371,7 @@ The Vite plugin includes a dev API server that saves annotations and screenshots
 
 ### Tauri
 
-**[tauri-plugin-instruckt](https://github.com/Naoray/instruckt-rust)** — Tauri v2 plugin with Rust backend, JSON file storage in OS app data directory, IPC commands, and a standalone MCP server binary for AI agent integration.
+**[tauri-plugin-instruckt](https://github.com/Naoray/instruckt-tauri)** — Tauri v2 plugin with Rust backend, JSON file storage in OS app data directory, IPC commands, and a standalone MCP server binary for AI agent integration.
 
 ### Custom Backend
 
